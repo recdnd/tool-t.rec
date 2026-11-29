@@ -339,7 +339,7 @@
 
 <aside class="sidebar" id="sidebar">
   <div class="note-search-input">
-    <button class="sidebar-new-btn" id="new-btn" title="new note (n)">＋</button>
+    <button class="sidebar-new-btn" id="new-btn">&#xFF0B;</button>
     <input id="search" type="text" placeholder="search" autocomplete="off" spellcheck="false">
   </div>
   <div class="sidebar-header">notes</div>
@@ -420,7 +420,7 @@ function renderList() {
     <li class="note-item${n.id === curId ? ' active' : ''}" data-id="${n.id}">
       <span class="title">${esc(titleOf(n.content))}</span>
       <span class="time">${timeAgo(n.updatedAt)}</span>
-      <button class="note-del" data-del="${n.id}" title="delete">×</button>
+      <button class="note-del" data-del="${n.id}">×</button>
     </li>
   `).join('');
 }
@@ -430,7 +430,7 @@ function renderFlow() {
   const flow = $('#flow');
   const sorted = notes.slice().sort((a, b) => b.updatedAt - a.updatedAt);
 
-  const addTile = `<button class="card-add" id="flow-add" title="new note (n)">＋</button>`;
+  const addTile = `<button class="card-add" id="flow-add">&#xFF0B;</button>`;
 
   const cards = sorted.map(n => {
     const full = n.content;
@@ -441,7 +441,7 @@ function renderFlow() {
       ? esc(shown)
       : '<span class="card-empty">(empty)</span>';
     const toggle = long
-      ? `<button class="card-toggle" data-toggle="${n.id}" title="${open ? 'collapse' : 'expand'}">${open ? '−' : '＋'}</button>`
+      ? `<button class="card-toggle" data-toggle="${n.id}">${open ? '−' : '\uFF0B'}</button>`
       : '';
     return `<div class="card${n.id === curId ? ' active' : ''}" data-card="${n.id}">${body}${toggle}</div>`;
   }).join('');
@@ -583,7 +583,6 @@ function setView(v) {
   const btn = $('#view-toggle');
   const nextLabel = view === 'flow' ? '單筆編輯' : '流式瀑布';
   btn.textContent = view === 'flow' ? '\u2261' : '\u21CA';   // ≡ / ⇊
-  btn.title = '切換為' + nextLabel;
   btn.setAttribute('aria-label', '切換為' + nextLabel);
   if (view === 'flow') renderFlow(); else renderEditor();
 }
