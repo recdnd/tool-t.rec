@@ -127,6 +127,21 @@ t-rec **不是產品線，沒有家族畫風**。各工具保留自己的風格�
   `.site-sizer` 固定底框寬度、就地展開不離開本頁。
   **新增工具 = hub 加一行 + 同步 sizer + MANUAL 加一段 + 更新上面成員表。**
 
+### 右上燈泡列: 唯一統一的一塊(2026-12-13)
+
+每個工具頁右上角跟 rec.ooo 全站同一條, 不各寫各的. 工具頁 `</body>` 前照順序放三支:
+
+```html
+<script src="https://rec.ooo/dungeons/rail.js" defer></script>
+<script src="https://rec.ooo/miniplayer.js" defer></script>
+<script src="https://rec.ooo/hovertip.js" defer></script>
+```
+
+- 自動有 📻 / 🏰 / 🏠. 工具自己的鈕放 `<div class="tool-rail" role="toolbar" aria-label="tools">` 裡, class 用 `rec-bulb`, 選中加 `is-on`; 排序由 rail.js 管.
+- 頁面只寫 `.tool-rail` 的位置, 不寫燈泡的框 / 色 / 字號. 正本改了這裡自動跟著變.
+- rec.ooo 連不到時, 工具本身照常能用, 只是鈕沒有燈泡外觀.
+- 規格: `rec-kit/design-modules/頂部工具欄模組.md`.
+
 ---
 
 ## 待評估候選（DungeonsRoot 掃描結果，2026-08-07；2026-08-08 以判準 6/7 複核）

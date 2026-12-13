@@ -52,7 +52,7 @@
     font-size: 13px;
     padding: 4px;
   }
-  #recent { display: flex; flex-wrap: wrap; gap: 2px; min-height: 26px; margin-bottom: 4px; }
+  #recent { display: flex; flex-wrap: wrap; gap: 2px; min-height: 26px; margin-bottom: 4px; padding-right: 64px; }  /* 預留給右上燈泡列(📻 🏰 🏠) */
   #recent:empty { display: none; }
   .sw { width: 26px; height: 26px; padding: 0; cursor: pointer; }
   .sw:hover, .sw:focus-visible { outline: none; opacity: .8; }
@@ -296,6 +296,9 @@
   paint();
 })();
 </script>
+<!-- 右上燈泡列 = rec.ooo 全站同一支(規格 rec-kit 頂部工具欄模組): rail.js 給樣式 / 排序 / 🏰 / 🏠, miniplayer.js 給 📻. 順序不能換. -->
+<script src="https://rec.ooo/dungeons/rail.js" defer></script>
+<script src="https://rec.ooo/miniplayer.js" defer></script>
 <script src="https://rec.ooo/hovertip.js" defer></script>  <!-- 標準 hovertip(rec-kit, 正本 rec-rec/home/hovertip.js), 2026-11-29 -->
 </body>
 </html>

@@ -211,18 +211,15 @@
   body.with-sidebar .sidebar-toggle { left: var(--sb-w); }
   body.with-sidebar .sidebar-toggle::before { content: "\276E"; }  /* ❮ */
 
-  /* ── [NOTES::VIEW_TOGGLE] 版式切換 ≡(單筆編輯)/⇊(流式瀑布) — 骨架同 b-rec .view-toggle ──
-     按鈕上顯示的是「切過去會變成的版式」，不是當前版式（同 b-rec 慣例）。 */
-  .view-toggle {
+  /* [NOTES::VIEW_TOGGLE] 版式切換 ≡(單筆編輯) / ⇊(流式瀑布), 住在右上燈泡列.
+     鈕上顯示的是切過去會變成的版式, 不是當前版式. */
+  /* 右上燈泡列: 樣式正本在 https://rec.ooo/dungeons/rail.js(.rec-bulb), 這裡只先給位置. 不在本頁另寫燈泡樣式. */
+  .tool-rail {
     position: fixed;
-    top: 2px; right: 2px;
+    top: calc(2px + env(safe-area-inset-top));
+    right: calc(2px + env(safe-area-inset-right));
     z-index: 60;
-    padding: 4px 6px;
-    font: inherit; font-size: 14px; line-height: 1;
-    color: var(--muted);
-    background: transparent; border: 0; cursor: pointer;
   }
-  .view-toggle:hover { color: var(--fg); }
 
   /* ── main content · 永遠置中、寬度 800px（同 b-rec .container）── */
   .container {
@@ -348,7 +345,7 @@
 </aside>
 
 <button class="sidebar-toggle" id="sidebar-toggle" aria-label="toggle sidebar"></button>
-<button class="view-toggle" id="view-toggle"></button>
+<div class="tool-rail" role="toolbar" aria-label="tools"><button type="button" class="rec-bulb" id="view-toggle"></button></div>
 
 <main class="container">
   <textarea id="content" placeholder="…" spellcheck="false"></textarea>
@@ -662,5 +659,9 @@ renderFlow();
 setView(localStorage.getItem(VIEW_KEY) || 'editor');
 </script>
 
+<!-- 右上燈泡列 = rec.ooo 全站同一支(規格 rec-kit 頂部工具欄模組): rail.js 給樣式 / 排序 / 🏰 / 🏠, miniplayer.js 給 📻. 順序不能換. -->
+<script src="https://rec.ooo/dungeons/rail.js" defer></script>
+<script src="https://rec.ooo/miniplayer.js" defer></script>
+<script src="https://rec.ooo/hovertip.js" defer></script>
 </body>
 </html>

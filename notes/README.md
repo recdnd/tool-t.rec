@@ -67,7 +67,7 @@ updated: 2026-06-01T04:15:00.000Z
 | token | `--bg` `--fg` `--accent` `--muted` `--line` `--sb-w` `--content-w` |
 | sidebar | fixed 280px、`border-right: 1px solid var(--line)`、`translateX` 開合 |
 | sidebar toggle | 左緣 `❯` / `❮`（同 lib-rec `.summary-toggle`），狀態記在 `notes.sidebar.v1` |
-| view toggle | 右上 `≡` / `⇊`（同 b-rec `.view-toggle`），狀態記在 `notes.view.v1` |
+| view toggle | 右上燈泡列的 `≡` / `⇊`, 狀態記在 `notes.view.v1`. 燈泡列 = rec.ooo 共用的 `rail.js`, 本頁不寫燈泡樣式 |
 | flow 卡片 | 1px 直角框、無圓角無陰影（維持 b-rec 方框感）；hover / active 邊框轉 accent |
 | 內容欄 | 置中 `max-width: 800px`、`padding: 3rem 2rem 4rem` |
 | search | 無邊框、accent 淡底，hover（desktop）/ focus（mobile）加深 |

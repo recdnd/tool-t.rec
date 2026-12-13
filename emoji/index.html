@@ -42,7 +42,6 @@
     --k: 0, 255, 94;            /* 主題綠 */
     --ink: #000;
     --ink-dim: rgba(0, 0, 0, .62);
-    --sys-blue: #0000ff;
     --sys-red: #ff0000;
     --emo: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
     --head: 80px;               /* JS 量真值後覆寫, 給分組標的 scroll-margin */
@@ -68,10 +67,10 @@
     backdrop-filter: blur(10px);
     padding: 4px 4px 2px;
   }
-  .row { display: flex; align-items: center; gap: 2px; min-height: 34px; padding-right: 112px; }  /* 預留給右上燈泡列 */
+  .row { display: flex; align-items: center; gap: 2px; min-height: 34px; margin-right: 140px; }  /* 用 margin: #recent 的 overflow 裁不掉 padding 裡的字. 預留給右上燈泡列(✋ twemoji 📻 🏰 🏠) */
   #recent { overflow: hidden; }
   #recent:empty { display: none; }
-  #recent:not(:empty) + .row { padding-right: 0; }
+  #recent:not(:empty) + .row { margin-right: 0; }
 
   #q {
     flex: 0 1 190px;
@@ -98,29 +97,13 @@
   }
   nav button:hover, nav button:focus-visible, nav button:active { opacity: 1; outline: none; }
 
-  /* 燈泡列(頂部工具欄模組: 右上 2px, 鈕間 2px) */
-  .rail {
+  /* 右上燈泡列: 樣式正本在 https://rec.ooo/dungeons/rail.js(.rec-bulb), 這裡只先給位置. 不在本頁另寫燈泡樣式. */
+  .tool-rail {
     position: fixed;
     top: calc(2px + env(safe-area-inset-top));
     right: calc(2px + env(safe-area-inset-right));
-    z-index: 6;
-    display: flex;
-    align-items: center;
-    gap: 2px;
+    z-index: 60;
   }
-  .bulb {
-    border: 1px solid currentColor;  /* 條例豁免: 燈泡模組方形變體的 1px 框 */
-    padding: 1px 4px;
-    font-size: 10px;
-    line-height: 14px;
-    height: 18px;
-    color: var(--sys-blue);
-    cursor: pointer;
-    user-select: none;
-  }
-  .bulb.emo-glyph { font-family: var(--emo); }
-  .bulb:hover, .bulb:focus-visible, .bulb.on { color: var(--sys-red); outline: none; }
-  .bulb.on:hover, .bulb.on:focus-visible { background: #000; color: #fff; border-color: var(--sys-red); }
 
   main { padding: 0 4px 4px; }
   h2 {
@@ -163,9 +146,9 @@
     <nav id="nav" aria-label="groups"></nav>
   </div>
 </header>
-<div class="rail" role="toolbar" aria-label="tools">
-  <button type="button" class="bulb emo-glyph" id="tone" aria-label="skin tone">✋</button>
-  <button type="button" class="bulb" id="tw" aria-label="twemoji">twemoji</button>
+<div class="tool-rail" role="toolbar" aria-label="tools">
+  <button type="button" class="rec-bulb" id="tone" aria-label="skin tone">✋</button>
+  <button type="button" class="rec-bulb" id="tw" aria-label="twemoji">twemoji</button>
 </div>
 <main id="list"></main>
 <p id="credit">Twemoji graphics: <a href="https://github.com/jdecked/twemoji">jdecked/twemoji</a>, CC-BY 4.0</p>
@@ -379,7 +362,7 @@
 
   function paintBulbs() {
     toneBtn.textContent = TONES[pref.tone];
-    twBtn.classList.toggle("on", !!pref.tw);
+    twBtn.classList.toggle("is-on", !!pref.tw);
     twBtn.setAttribute("aria-pressed", pref.tw ? "true" : "false");
   }
   toneBtn.addEventListener("click", function () {
@@ -412,6 +395,9 @@
   if (!pref.y) q.focus({ preventScroll: true });
 })();
 </script>
+<!-- 右上燈泡列 = rec.ooo 全站同一支(規格 rec-kit 頂部工具欄模組): rail.js 給樣式 / 排序 / 🏰 / 🏠, miniplayer.js 給 📻. 順序不能換. -->
+<script src="https://rec.ooo/dungeons/rail.js" defer></script>
+<script src="https://rec.ooo/miniplayer.js" defer></script>
 <script src="https://rec.ooo/hovertip.js" defer></script>  <!-- 標準 hovertip(rec-kit, 正本 rec-rec/home/hovertip.js), 2026-11-29 -->
 </body>
 </html>
