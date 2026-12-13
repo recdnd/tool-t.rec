@@ -1,0 +1,80 @@
+/* t-rec 工具頁共用殼(2026-12-14). notes / bookmarks / emoji / hex 四頁都載這一份, 各頁只寫自己那塊的版面.
+   佈局照 smallmodels / braintank stacks: 四邊 4px, 第一列 = 標誌 + 搜尋格, 第二列 = chip, 底下一格一格的圓角透明卡; 捲動只在內容區.
+   色: rec藍 #4000ff = 卡和可以按的; rec紅 #fc036b = 新增 / 選中的字 / 游標 / 刪除. 底只走透明階(rec-kit 底色框響應: 可按條 .07 / .14 / .22), 按下去同一顆色加深, 不換色相.
+   紅字用暗一階 --red-ink: 在 rec藍 .14 的底上剛好 4.5:1(rec-kit 通用色卡 三-2 逆算). */
+:root {
+  --b: 64, 0, 255;
+  --r: 252, 3, 107;
+  --blue: #4000ff;
+  --red-ink: #c50253;
+  --ink: #000;
+  --mute: rgba(0, 0, 0, .6);
+  --rad: 6px;                  /* 跟右上燈泡同一個圓角 */
+  --rail: 70px;                /* 右上燈泡列佔的寬, 各頁自己覆寫 */
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --emo: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #fff; color: var(--ink); }
+body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 4px max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "PingFang TC", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+:where(button, input, select, textarea) { border: 0; border-radius: 0; margin: 0; padding: 0; background: none; color: inherit; font: inherit; outline: none; }
+::selection { background: rgba(var(--b), .22); }
+[hidden] { display: none !important; }
+
+/* 第一列: 標誌(回 t-rec 首頁) + 搜尋格 + 這一頁的動作 */
+.top { flex: none; display: flex; align-items: center; gap: 4px; margin-right: var(--rail); }
+.logo { flex: none; display: block; padding: 1px; opacity: .8; }
+.logo:hover, .logo:focus-visible { opacity: 1; outline: none; }
+.logo img { display: block; width: 20px; height: 20px; }
+.q { flex: 1; min-width: 0; max-width: 560px; height: 24px; padding: 0 4px; border-radius: var(--rad); background: rgba(var(--b), .07); caret-color: rgb(var(--r)); }
+.q:hover, .q:focus { background: rgba(var(--b), .12); }
+.q::-webkit-search-cancel-button { display: none; }
+
+/* 可以按的小塊 */
+.c { flex: none; padding: 1px 4px; border-radius: var(--rad); background: rgba(var(--b), .07); cursor: pointer; white-space: nowrap; user-select: none; }
+.c:focus-visible { background: rgba(var(--b), .14); }
+.c.on { background: rgba(var(--b), .14); color: var(--red-ink); }
+.c:active { background: rgba(var(--b), .22); }
+/* 新增 */
+.c.add { height: 24px; min-width: 24px; padding: 0 4px; background: rgba(var(--r), .10); color: var(--red-ink); }
+.c.add:focus-visible { background: rgba(var(--r), .18); }
+.c.add:active { background: rgba(var(--r), .28); }
+/* 無框單符號 */
+.k { flex: none; padding: 0 3px; line-height: 1; cursor: pointer; user-select: none; opacity: .8; }
+.k:hover, .k:focus-visible, .k:active { opacity: 1; }
+
+/* 圓角透明卡 */
+.card { position: relative; border-radius: var(--rad); background: rgba(var(--b), .07); }
+
+/* 內容區: 只有這裡會捲 */
+.main { flex: 1; min-height: 0; overflow: auto; }
+.src { margin: 8px 0 0; font-size: 12px; color: var(--mute); }
+.src a { color: inherit; }
+
+/* 右上燈泡列: 樣式正本在 https://rec.ooo/dungeons/rail.js(.rec-bulb), 這裡只先給位置, 不另寫燈泡樣式 */
+.tool-rail {
+  position: fixed;
+  top: calc(2px + env(safe-area-inset-top));
+  right: calc(2px + env(safe-area-inset-right));
+  z-index: 60;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .c:hover { background: rgba(var(--b), .14); }
+  .c:active { background: rgba(var(--b), .22); }
+  .c.add:hover { background: rgba(var(--r), .18); }
+  .c.add:active { background: rgba(var(--r), .28); }
+  .src a:hover { color: var(--red-ink); }
+}
+/* iOS: 輸入格小於 16px 會自動放大整頁 */
+@supports (-webkit-touch-callout: none) { input, textarea { font-size: 16px !important; } }

@@ -37,168 +37,43 @@
   <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../icons/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../t.css">
   <style>
-    /* t-rec/bookmarks — 極簡個人書籤。整頁無標題/bar/提示，只有卡片 + 一個 ＋ 加卡。
-       資料存 localStorage（bmk-cards-v1，legacy key 保留）；封面上傳時 canvas 置中裁成固定 4:5 再存。
-       accent: --t-accent #0000ff = t-rec 工具箱共用動詞色 */
-    :root { --t-accent: #0000ff; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #ffffff;
-      font-family: ui-sans-serif, system-ui, -apple-system, "Noto Sans TC", "PingFang TC", sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-    #grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 18px;
-      padding: 22px;
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-    .card { position: relative; }
-    .cover {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 4 / 5;
-      border-radius: 9px;
-      overflow: hidden;
-      cursor: pointer;
-      background: transparent center / cover no-repeat;
-      border: 1px solid rgba(0, 0, 0, 0.12);
-    }
-    /* 空封面置中的大 emoji（點本體切換，點外圍才上傳封面） */
-    .cover-empty {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: auto;
-    }
-    .cover-empty-emoji {
-      font-size: 34px;
-      line-height: 1;
-      opacity: 1;
-      cursor: pointer;
-      user-select: none;
-    }
-    /* 半透明圓角膠囊：浮在封面底部，裝書名 + accent 進度 */
-    .capsule {
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 8px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.92);
-      -webkit-backdrop-filter: blur(3px);
-      backdrop-filter: blur(3px);
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-    .title, .note {
-      width: 100%;
-      border: 0;
-      background: transparent;
-      outline: none;
-      font-family: inherit;
-      padding: 0;
-    }
-    .title {
-      font-size: 0.98rem;
-      font-weight: 700;
-      line-height: 1.25;
-      color: #000000;
-    }
-    .note {
-      font-size: 0.74rem;
-      line-height: 1.3;
-      color: var(--t-accent);
-    }
-    .del {
-      position: absolute;
-      top: 5px;
-      right: 5px;
-      opacity: 0;
-      cursor: pointer;
-      font-size: 0.8rem;
-      line-height: 1;
-      padding: 2px 5px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.88);
-      user-select: none;
-    }
-    .card:hover .del { opacity: 0.65; }
-    .del:hover { opacity: 1; }
-    .add {
-      aspect-ratio: 4 / 5;
-      border: 0;
-      border-radius: 9px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      background: none;
-    }
-    .add-icon {
-      font-size: 34px;
-      opacity: 0;
-    }
-    .add:hover .add-icon { opacity: 0.1; }
-    .add .add-icon:hover { opacity: 0.9; }
-
-    /* 空狀態逃生口：一張卡都沒有時，.add 是 #grid 的唯一子元素 —— 此時 ＋ 必須看得見，
-       否則整頁全白、沒有任何可點的東西（搬進 t-rec 前資料在 exe.rec.ooo，
-       localStorage 綁 origin 不會跟著搬，所以這裡永遠是從空的開始）。
-       有卡片之後回到原本的 ambient 行為（預設隱形、hover 才浮現）。 */
-    .add:only-child .add-icon { opacity: 0.22; }
-    .add:only-child:hover .add-icon { opacity: 0.5; }
-    .add:only-child .add-icon:hover { opacity: 0.9; }
-
-    /* 連結列：浮在膠囊正上方、靠右；對齊 /a 風格——純 emoji、無底色無框。
-       🔗 開連結（hover 書才出現）、✏️ 改連結（hover 🔗 才出現於左側） */
-    .linkbar {
-      position: absolute;
-      bottom: calc(100% + 3px);
-      right: 4px;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      opacity: 0;
-    }
-    .card:hover .linkbar { opacity: 1; }
-    .linkbtn {
-      font-size: 0.95rem;
-      line-height: 1;
-      cursor: pointer;
-      user-select: none;
-      opacity: 0.85;
-    }
-    .linkbtn:hover { opacity: 1; }
-    .link-edit { opacity: 0; }                       /* ✏️ 只在 hover 連結列（🔗）時冒出 */
-    .linkbar:hover .link-edit { opacity: 0.85; }
-    .linkbar:hover .link-edit:hover { opacity: 1; }
-    .link-input {
-      display: none;
-      width: 100%;
-      margin-top: 2px;
-      border: 0;
-      border-top: 1px solid rgba(0, 0, 0, 0.1);
-      background: transparent;
-      outline: none;
-      font-family: inherit;
-      font-size: 0.7rem;
-      color: var(--t-accent);
-      padding: 3px 0 0;
-    }
+    /* t-rec/bookmarks: 殼在 ../t.css, 這裡只有書的版面. 一本書 = 一張圓角透明卡, 有封面就是封面本身(圖外面不加框).
+       資料存 localStorage(bmk-cards-v1, legacy key 保留); 封面上傳時 canvas 置中裁成固定 4:5 再存. */
+    #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; align-content: start; }
+    .book { background: none; }
+    .cover { position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--rad); overflow: hidden; cursor: pointer; background: rgba(var(--b), .07) center / cover no-repeat; }
+    /* 空封面置中的大 emoji(點本體切換, 點外圍才上傳封面) */
+    .cover-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .cover-empty-emoji { font-size: 34px; line-height: 1; cursor: pointer; user-select: none; opacity: .8; }
+    .cover-empty-emoji:hover { opacity: 1; }
+    /* 書名 + 進度: 浮在封面底部的毛玻璃(懸浮底色框 .50) */
+    .capsule { position: absolute; left: 4px; right: 4px; bottom: 4px; padding: 3px 4px; border-radius: var(--rad); background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: flex; flex-direction: column; }
+    .title, .note, .link-input { width: 100%; caret-color: rgb(var(--r)); text-overflow: ellipsis; }
+    .title { font-weight: 600; }
+    .link-input { display: none; }
     .link-input.show { display: block; }
+    /* 右上 × 刪除; 膠囊右上方 ✏️ 🔗. 平時不在, 指到這本才出 */
+    .del { position: absolute; top: 4px; right: 4px; padding: 1px 4px; border-radius: var(--rad); background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); line-height: 1; cursor: pointer; user-select: none; opacity: 0; }
+    .linkbar { position: absolute; bottom: calc(100% + 3px); right: 3px; display: flex; gap: 4px; opacity: 0; }
+    .linkbtn { font-size: 14px; line-height: 1; cursor: pointer; user-select: none; opacity: .8; }
+    .card:hover .linkbar, .card:hover .del { opacity: 1; }
+    .linkbtn:hover { opacity: 1; }
+    .del:hover { color: var(--red-ink); }
+    .link-edit { opacity: 0; }                 /* ✏️ 只在指到連結列時出 */
+    .linkbar:hover .link-edit { opacity: .8; }
+    .linkbar:hover .link-edit:hover { opacity: 1; }
+    @media (hover: hover) and (pointer: fine) { .card:hover .cover { background-color: rgba(var(--b), .14); } }
+    @media (hover: none) { .linkbar, .del, .link-edit { opacity: .8; } }
   </style>
 </head>
 <body>
-  <div id="grid"></div>
+  <div class="top">
+    <a class="logo" href="../" aria-label="t-rec"><img src="../icons/favicon.svg" alt="" draggable="false"></a>
+    <button type="button" class="c add" id="add" aria-label="new book">+</button>
+  </div>
+  <main class="main"><div id="grid"></div></main>
   <script>
     (function () {
       var KEY = "bmk-cards-v1";   // legacy key，刻意不改：換 key 會丟既有書籤
@@ -236,7 +111,7 @@
 
       function makeCard(card) {
         var el = document.createElement("div");
-        el.className = "card";
+        el.className = "card book";
 
         var cover = document.createElement("div");
         cover.className = "cover";
@@ -316,7 +191,7 @@
 
         var del = document.createElement("div");
         del.className = "del";
-        del.textContent = "✕";
+        del.textContent = "×";
         del.addEventListener("click", function () {
           cards = cards.filter(function (c) { return c.id !== card.id; });
           save(); render();
@@ -326,19 +201,13 @@
         return el;
       }
 
-      function makeAdd() {
-        var el = document.createElement("div");
-        el.className = "add";
-        var icon = document.createElement("span");
-        icon.className = "add-icon";
-        icon.textContent = "＋";
-        el.appendChild(icon);
-        el.addEventListener("click", function () {
-          cards.push({ id: uid(), title: "", note: "", cover: "", emoji: DEFAULT_EMPTY_EMOJI, link: "" });
-          save(); render();
-        });
-        return el;
-      }
+      document.getElementById("add").addEventListener("click", function () {
+        cards.push({ id: uid(), title: "", note: "", cover: "", emoji: DEFAULT_EMPTY_EMOJI, link: "" });
+        save(); render();
+        var last = grid.lastElementChild;
+        last.scrollIntoView({ block: "nearest" });
+        last.querySelector(".title").focus({ preventScroll: true });
+      });
 
       function pickCover(card) {
         var input = document.createElement("input");
@@ -377,7 +246,6 @@
       function render() {
         grid.innerHTML = "";
         cards.forEach(function (c) { grid.appendChild(makeCard(c)); });
-        grid.appendChild(makeAdd());
       }
 
       render();

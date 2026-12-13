@@ -37,320 +37,82 @@
   <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="../icons/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../t.css">
 <style>
-  /* ════════════════════════════════════════════════════════════════
-     t-rec/notes · 前端對齊 b-rec / lib-rec 家族語言
-       · sans-serif 正文（非等寬）、line-height 1.6
-       · 280px fixed sidebar + ❯/❮ edge toggle + 置中 800px 內容欄
-       · token 命名與骨架同 b-rec：--bg / --fg / --accent / --muted / --line
-     代表色：--accent #00ff5e（notes 主題綠；b-rec 系統藍 #0000ff、lib-rec 主題紅 #fc036b）
+  /* t-rec/notes: 殼(標誌 / 搜尋格 / 新增 / 圓角透明卡 / 色)在 ../t.css, 這裡只有筆記的版面.
+     一張筆記 = 一張圓角透明卡, 兩種版式是同一張卡: 左欄只有第一行 + 時間, 瀑布版多了內文.
+     第一行 rec藍, 現在開著的那張 = 底深一階 + 第一行 rec紅. 正在寫的那張也是一張卡, 佔滿右邊. */
+  :root { --rail: 86px; --list: 280px; }  /* 版式鈕 📻 🏰 🏠 */
+  .top .q { max-width: calc(var(--list) - 26px); }   /* 標誌 + 搜尋格 = 左欄寬 */
 
-     ⚠️ #00ff5e 在白底上的對比只有約 1.3:1 —— **不能拿來寫字**。
-        所以家族語言中「accent 當文字色」的位置，這裡一律改用「accent 當底、黑字」，
-        對比約 15:1。仍是單一強調色，沒有引入第二色。
-     ════════════════════════════════════════════════════════════════ */
-  :root {
-    --bg: white;
-    --fg: black;
-    --accent: #00ff5e;                  /* 主題綠 */
-    --accent-t: rgba(0, 255, 94, 0.14); /* 同色淡底（tint），非第二色 */
-    --accent-t2: rgba(0, 255, 94, 0.26);
-    --muted: #888;
-    --line: #e0e0e0;
-    --sb-w: 280px;
-    --content-w: 800px;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  /* [NOTES::NO_SMOOTH_SCROLL] 任何 scroll 行為走 instant — 不要平滑 */
-  html { scroll-behavior: auto; }
-  body {
-    font-family: -apple-system, "Segoe UI", "PingFang TC", sans-serif;
-    background: var(--bg);
-    color: var(--fg);
-    line-height: 1.6;
-  }
-  ::selection { background: var(--accent); color: #000; }
-
-  /* sidebar 開時把 content 整片右推 — sidebar 是 fixed、不被推 */
-  body.with-sidebar { padding-left: var(--sb-w); }
-
-  /* ── sidebar ── */
-  .sidebar {
-    position: fixed;
-    top: 0; left: 0; bottom: 0;
-    width: var(--sb-w);
-    background: var(--bg);
-    border-right: 1px solid var(--line);
-    overflow-y: auto;
-    padding: 1.25rem 0 2rem;
-    transform: translateX(-100%);
-    z-index: 80;
-    display: flex;
-    flex-direction: column;
-  }
-  body.with-sidebar .sidebar { transform: translateX(0); }
-
-  /* search row — accent 淡底 input，外圍 3px padding（右側 +3 偏移）、＋ 在同行左 */
-  .note-search-input {
-    padding: 3px 6px 3px 3px;
-    margin-bottom: 0.5rem;
-    display: flex;
-    align-items: center;
-    gap: 3px;
-  }
-  .sidebar-new-btn {
-    flex-shrink: 0;
-    padding: 2px 6px;
-    font: inherit;
-    font-size: 0.95rem;
-    line-height: 1;
-    color: var(--muted);
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-  }
-  .sidebar-new-btn:hover { background: var(--accent); color: #000; }
-  .note-search-input input {
-    flex: 1; min-width: 0;
-    margin-left: -2px;
-    padding: 2px 6px;
-    border: 0;
-    background: var(--accent-t);
-    font: inherit;
-    font-size: 0.85rem;
-    color: var(--fg);
-    outline: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .note-search-input input:hover { background: var(--accent-t2); }
-  }
-  @media (hover: none) {
-    .note-search-input input:focus { background: var(--accent-t2); }
-  }
-  .note-search-input input::placeholder { color: var(--muted); }
-
-  .sidebar-header {
-    padding: 0.6rem 1.25rem 0.3rem;
-    font-size: 0.72rem;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  /* ── note list（骨架同 b-rec ul.summary）── */
-  ul.summary { list-style: none; padding: 0; margin: 0; flex: 1; }
-  ul.summary li { margin: 0; }
-  .note-item {
-    position: relative;
-    display: block;
-    padding: 0.35rem 2rem 0.35rem 1.25rem;
-    font-size: 0.88rem;
-    line-height: 1.4;
-    color: var(--fg);
-    cursor: pointer;
-  }
-  .note-item:hover { background: var(--accent-t); }
-  /* accent 當文字色不可讀 → active 走「accent 當底、黑字」 */
-  .note-item.active { background: var(--accent); color: #000; }
-  .note-item .title {
-    display: block;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .note-item .time {
-    display: block;
-    font-size: 0.7rem;
-    color: var(--muted);
-    line-height: 1.3;
-  }
-  .note-item.active .time { color: rgba(0, 0, 0, 0.55); }
-
-  /* delete × — ambient：預設藏、hover 條目才出 */
-  .note-del {
-    position: absolute;
-    top: 50%; right: 0.6rem;
-    transform: translateY(-50%);
-    padding: 0 4px;
-    font: inherit;
-    font-size: 0.85rem;
-    line-height: 1.3;
-    color: var(--muted);
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-    opacity: 0;
-  }
-  .note-item:hover .note-del { opacity: 1; }
-  .note-del:hover { background: var(--accent); color: #000; }
-
-  .list-empty {
-    padding: 0.35rem 1.25rem;
-    font-size: 0.82rem;
-    color: var(--muted);
-  }
-
-  /* ── sidebar toggle (edge ❯/❮，同 lib-rec) ── */
-  .sidebar-toggle {
-    position: fixed;
-    top: 50%;
-    left: 0;
-    transform: translateY(-50%);
-    z-index: 90;
-    background: transparent;
-    border: 0;
-    padding: 8px 6px;
-    font: inherit;
-    font-size: 16px;
-    line-height: 1;
-    color: rgba(28, 28, 28, 0.42);
-    cursor: pointer;
-  }
-  .sidebar-toggle:hover { color: var(--fg); }
-  .sidebar-toggle::before { content: "\276F"; }                    /* ❯ */
-  body.with-sidebar .sidebar-toggle { left: var(--sb-w); }
-  body.with-sidebar .sidebar-toggle::before { content: "\276E"; }  /* ❮ */
-
-  /* [NOTES::VIEW_TOGGLE] 版式切換 ≡(單筆編輯) / ⇊(流式瀑布), 住在右上燈泡列.
-     鈕上顯示的是切過去會變成的版式, 不是當前版式. */
-  /* 右上燈泡列: 樣式正本在 https://rec.ooo/dungeons/rail.js(.rec-bulb), 這裡只先給位置. 不在本頁另寫燈泡樣式. */
-  .tool-rail {
-    position: fixed;
-    top: calc(2px + env(safe-area-inset-top));
-    right: calc(2px + env(safe-area-inset-right));
-    z-index: 60;
-  }
-
-  /* ── main content · 永遠置中、寬度 800px（同 b-rec .container）── */
-  .container {
-    max-width: var(--content-w);
-    margin: 0 auto;
-    padding: 3rem 2rem 4rem;
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-  }
-
-  /* ── flow view：所有筆記一次攤開的瀑布卡片 ──
-     用 CSS columns 做 masonry（零 JS 排版）；卡片維持 b-rec 的方框感：1px 直角框、無圓角、無陰影。 */
-  #flow { display: none; }
-  body.view-flow #content { display: none; }
+  .panes { flex: 1; min-height: 0; display: flex; gap: 4px; }
+  #note-list { flex: none; width: var(--list); overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+  body:not(.with-sidebar) #note-list { display: none; }
+  #flow { display: none; flex: 1; min-width: 0; overflow: auto; }
+  #flow > div { columns: 260px; column-gap: 4px; }
   body.view-flow #flow { display: block; }
-  body.view-flow .container {
-    max-width: 1200px;
-    display: block;
-    padding: 2.5rem 2rem 4rem;
-  }
-  /* flow 攤開全部筆記 → sidebar 冗餘，收起來讓出整片畫布 */
-  body.view-flow { padding-left: 0; }
-  body.view-flow .sidebar,
-  body.view-flow .sidebar-toggle { display: none; }
+  body.view-flow #note-list, body.view-flow .write, body.view-flow #sidebar-toggle { display: none; }
 
-  #flow {
-    columns: 250px;
-    column-gap: 12px;
-  }
-  .card {
-    break-inside: avoid;
-    -webkit-column-break-inside: avoid;
-    margin: 0 0 12px;
-    border: 1px solid var(--line);
-    padding: 0.65rem 0.8rem 1.5rem;
-    position: relative;
-    font-size: 0.85rem;
-    line-height: 1.55;
-    white-space: pre-wrap;
-    word-break: break-word;
-    cursor: pointer;
-  }
-  .card:hover,
-  .card.active { border-color: var(--accent); }
-  .card-empty { color: var(--muted); }
+  .note { flex: none; padding: 4px; cursor: pointer; overflow-wrap: anywhere; }
+  .note:focus-visible { background: rgba(var(--b), .14); outline: none; }
+  .note:active { background: rgba(var(--b), .22); }
+  .note .t { color: var(--blue); }
+  .note.on { background: rgba(var(--b), .14); }
+  .note.on .t { color: var(--red-ink); }
+  .note .body { white-space: pre-wrap; }
+  .note .time { font: 12px/1.5 var(--mono); color: var(--mute); }
+  #note-list .t { padding-right: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #flow .note { break-inside: avoid; margin: 0 0 4px; }
 
-  /* 右下角 ＋ / − ：收放全文。只有超過 COLLAPSE_CHARS 的卡片才有 */
-  .card-toggle {
-    position: absolute;
-    right: 3px; bottom: 1px;
-    padding: 0 5px;
-    font: inherit;
-    font-size: 0.8rem;
-    line-height: 1.5;
-    color: var(--muted);
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-  }
-  .card-toggle:hover { background: var(--accent); color: #000; }
+  /* 刪除(左欄)/ 收放全文(瀑布): 卡的右上 / 右下角, 無框單符號 */
+  .note .k { position: absolute; right: 3px; }
+  .del { top: 6px; opacity: 0; }
+  .note:hover .del, .del:focus-visible { opacity: .8; }
+  .note .del:hover { opacity: 1; color: var(--red-ink); }
+  .more { bottom: 6px; font-size: 12px; color: var(--blue); }
+  .more:hover { color: var(--red-ink); }
 
-  /* 空白新增格：無框（與有內容的卡片區隔） */
-  .card-add {
-    break-inside: avoid;
-    -webkit-column-break-inside: avoid;
-    margin: 0 0 12px;
-    border: 0;
-    padding: 0.65rem;
-    min-height: 62px;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font: inherit;
-    font-size: 18px;
-    line-height: 1;
-    color: var(--muted);
-    background: transparent;
-    cursor: pointer;
-  }
-  .card-add:hover { background: var(--accent-t); color: #000; }
+  .write { flex: 1; min-width: 0; display: flex; background: rgba(var(--b), .04); }
   #content {
     flex: 1;
-    border: 0;
-    outline: none;
+    min-width: 0;
+    padding: 4px max(4px, calc(100% - 800px)) 4px 4px;   /* 一行最長 800px */
     resize: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: 0.95rem;
+    font-size: 14px;
     line-height: 1.6;
-    color: var(--fg);
-    caret-color: var(--accent);
+    caret-color: rgb(var(--r));
   }
-  #content::placeholder { color: var(--muted); }
 
-  /* ── mobile：sidebar 覆蓋而非推擠 ── */
-  @media (max-width: 767px) {
-    body.with-sidebar { padding-left: 0; }
-    .sidebar { width: min(var(--sb-w), 84vw); box-shadow: 0 0 0 100vmax rgba(0,0,0,0.18); }
-    body:not(.with-sidebar) .sidebar { box-shadow: none; }
-    body.with-sidebar .sidebar-toggle { left: min(var(--sb-w), 84vw); }
-    .container { padding: 2.5rem 1.25rem 3rem; }
-    body.view-flow .container { padding: 2.5rem 1.25rem 3rem; }
-    #flow { columns: 160px; column-gap: 10px; }
+  @media (hover: hover) and (pointer: fine) {
+    .note:hover { background: rgba(var(--b), .14); }
+    .note:active { background: rgba(var(--b), .22); }
   }
-  /* iOS 防止 focus 自動放大 */
-  @supports (-webkit-touch-callout: none) {
-    input, textarea { font-size: 16px; }
+  @media (hover: none) { .del { opacity: .8; } }
+  /* 手機: 左欄和正在寫的那張輪流佔滿 */
+  @media (max-width: 767px) {
+    .top .q { max-width: none; }
+    #note-list { width: 100%; }
+    body.with-sidebar .write { display: none; }
+    #flow > div { columns: 160px; }
   }
 </style>
 </head>
 <body class="with-sidebar">
 
-<aside class="sidebar" id="sidebar">
-  <div class="note-search-input">
-    <button class="sidebar-new-btn" id="new-btn">&#xFF0B;</button>
-    <input id="search" type="text" placeholder="search" autocomplete="off" spellcheck="false">
-  </div>
-  <div class="sidebar-header">notes</div>
-  <ul class="summary" id="note-list"></ul>
-  <input type="file" id="import-file" accept=".md,.json,text/markdown" hidden>
-</aside>
-
-<button class="sidebar-toggle" id="sidebar-toggle" aria-label="toggle sidebar"></button>
+<div class="top">
+  <a class="logo" href="../" aria-label="t-rec"><img src="../icons/favicon.svg" alt="" draggable="false"></a>
+  <input class="q" id="search" type="search" autocomplete="off" spellcheck="false" aria-label="search">
+  <button type="button" class="c add" id="new-btn" aria-label="new note">+</button>
+  <button type="button" class="k" id="sidebar-toggle" aria-label="toggle list"></button>
+</div>
 <div class="tool-rail" role="toolbar" aria-label="tools"><button type="button" class="rec-bulb" id="view-toggle"></button></div>
 
-<main class="container">
-  <textarea id="content" placeholder="…" spellcheck="false"></textarea>
-  <div id="flow"></div>
+<main class="panes">
+  <div id="note-list"></div>
+  <div class="card write"><textarea id="content" spellcheck="false" aria-label="note"></textarea></div>
+  <div id="flow"><div></div></div>
 </main>
+<input type="file" id="import-file" accept=".md,.json,text/markdown" hidden>
 
 <script>
 /* ────────────────────────────────────────────────────────────
@@ -364,6 +126,8 @@ const STATE_KEY = 'memo.notes.v1';   // legacy key，刻意不改：換 key 會�
 const CUR_KEY   = 'memo.current.v1'; // 同上
 const SB_KEY    = 'notes.sidebar.v1';// UI 狀態，非資料
 const VIEW_KEY  = 'notes.view.v1';   // 同上：'editor' | 'flow'
+
+const POS_KEY   = 'notes.pos.v1';    // 同上: 三個捲動位置
 
 const COLLAPSE_CHARS = 140;          // flow 卡片折合時顯示的字元數
 
@@ -391,7 +155,7 @@ const esc = s => (s + '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':
 function titleOf(content) {
   if (!content) return '(empty)';
   const firstLine = content.split('\n').find(l => l.trim()) || '';
-  return firstLine.trim().slice(0, 40) || '(untitled)';
+  return firstLine.trim().slice(0, 200) || '(untitled)';
 }
 function timeAgo(ts) {
   const s = Math.floor((Date.now() - ts) / 1000);
@@ -402,49 +166,36 @@ function timeAgo(ts) {
   return Math.floor(s / 86400) + 'd ago';
 }
 
-/* ── render sidebar list ── */
-function renderList() {
-  const list = $('#note-list');
-  const sorted = notes.slice().sort((a, b) => b.updatedAt - a.updatedAt);
-  const q = filter.trim().toLowerCase();
-  const visible = q ? sorted.filter(n => n.content.toLowerCase().includes(q)) : sorted;
-
-  if (!visible.length) {
-    list.innerHTML = `<li class="list-empty">${q ? 'no match' : 'empty'}</li>`;
-    return;
+/* 畫卡: 兩種版式同一張. full = 瀑布版(帶內文) */
+function noteCard(n, full) {
+  const long = full && n.content.length > COLLAPSE_CHARS;
+  const open = expanded.has(n.id);
+  let title = titleOf(n.content), body = '';
+  if (full) {
+    const text = long && !open ? n.content.slice(0, COLLAPSE_CHARS).trimEnd() + '…' : n.content;
+    const lines = text.trim().split('\n');
+    title = lines.shift().trim() || titleOf('');
+    body = lines.join('\n').trimEnd();
   }
-  list.innerHTML = visible.map(n => `
-    <li class="note-item${n.id === curId ? ' active' : ''}" data-id="${n.id}">
-      <span class="title">${esc(titleOf(n.content))}</span>
-      <span class="time">${timeAgo(n.updatedAt)}</span>
-      <button class="note-del" data-del="${n.id}">×</button>
-    </li>
-  `).join('');
+  const id = esc(n.id);
+  return `<div class="card note${n.id === curId ? ' on' : ''}" data-id="${id}" tabindex="0">`
+    + `<div class="t">${esc(title)}</div>`
+    + (body ? `<div class="body">${esc(body)}</div>` : '')
+    + `<div class="time">${timeAgo(n.updatedAt)}</div>`
+    + (full
+        ? (long ? `<button type="button" class="k more" data-toggle="${id}" aria-label="${open ? 'less' : 'more'}">${open ? '▲' : '▼'}</button>` : '')
+        : `<button type="button" class="k del" data-del="${id}" aria-label="delete">×</button>`)
+    + '</div>';
 }
 
-/* ── render flow view · CSS columns 瀑布，全部筆記一次攤開 ── */
-function renderFlow() {
-  const flow = $('#flow');
-  const sorted = notes.slice().sort((a, b) => b.updatedAt - a.updatedAt);
-
-  const addTile = `<button class="card-add" id="flow-add">&#xFF0B;</button>`;
-
-  const cards = sorted.map(n => {
-    const full = n.content;
-    const long = full.length > COLLAPSE_CHARS;
-    const open = expanded.has(n.id);
-    const shown = (!long || open) ? full : full.slice(0, COLLAPSE_CHARS).trimEnd() + '…';
-    const body = full.trim()
-      ? esc(shown)
-      : '<span class="card-empty">(empty)</span>';
-    const toggle = long
-      ? `<button class="card-toggle" data-toggle="${n.id}">${open ? '−' : '\uFF0B'}</button>`
-      : '';
-    return `<div class="card${n.id === curId ? ' active' : ''}" data-card="${n.id}">${body}${toggle}</div>`;
-  }).join('');
-
-  flow.innerHTML = addTile + cards;
+/* 搜尋格管兩種版式 */
+function visibleNotes() {
+  const q = filter.trim().toLowerCase();
+  return notes.filter(n => !q || n.content.toLowerCase().includes(q)).sort((a, b) => b.updatedAt - a.updatedAt);
 }
+let stale = false;                   // 資料比畫面新(blur 存檔後還沒重畫)
+function renderList() { $('#note-list').innerHTML = visibleNotes().map(n => noteCard(n, false)).join(''); stale = false; }
+function renderFlow() { $('#flow > div').innerHTML = visibleNotes().map(n => noteCard(n, true)).join(''); }
 
 /* ── render editor area ── */
 function renderEditor() {
@@ -453,11 +204,9 @@ function renderEditor() {
   if (!cur) {
     ta.value = '';
     ta.disabled = true;
-    ta.placeholder = notes.length ? 'pick a note' : 'press ＋ to start';
     return;
   }
   ta.disabled = false;
-  ta.placeholder = '…';
   if (ta.value !== cur.content) ta.value = cur.content;
   if (view === 'editor' && document.activeElement !== ta) ta.focus({ preventScroll: true });
 }
@@ -503,15 +252,15 @@ function deleteNote(id) {
   renderEditor();
 }
 
-function flush() {
+function commit() {
   const cur = notes.find(n => n.id === curId);
   if (!cur) return;
   cur.content = $('#content').value;
   cur.updatedAt = Date.now();
   save();
-  renderList();
-  renderFlow();
+  stale = true;
 }
+function flush() { commit(); renderList(); renderFlow(); }
 
 function scheduleSave() {
   if (saveTimer) clearTimeout(saveTimer);
@@ -567,11 +316,12 @@ function importText(text) {
 /* ── sidebar toggle ── */
 function setSidebar(open) {
   document.body.classList.toggle('with-sidebar', open);
+  $('#sidebar-toggle').textContent = open ? '❮' : '❯';
   localStorage.setItem(SB_KEY, open ? '1' : '0');
 }
 
 /* ── view toggle · 'editor' | 'flow' ──
-   按鈕顯示的是「切過去會變成的版式」（同 b-rec 慣例）：
+   按鈕顯示的是「切過去會變成的版式」: 
    目前在 editor → 顯示 ⇊；目前在 flow → 顯示 ≡ */
 function setView(v) {
   view = v === 'flow' ? 'flow' : 'editor';
@@ -581,30 +331,60 @@ function setView(v) {
   const nextLabel = view === 'flow' ? '單筆編輯' : '流式瀑布';
   btn.textContent = view === 'flow' ? '\u2261' : '\u21CA';   // ≡ / ⇊
   btn.setAttribute('aria-label', '切換為' + nextLabel);
+  $('#sidebar-toggle').textContent = document.body.classList.contains('with-sidebar') ? '❮' : '❯';
   if (view === 'flow') renderFlow(); else renderEditor();
 }
 
+/* 新增: 哪一種版式都直接進去寫; 搜尋字清掉, 不然新的那張看不到 */
+function addNote() {
+  $('#search').value = filter = '';
+  if (phone.matches) setSidebar(false);
+  setView('editor');
+  newNote();
+}
+
+/* 硬重整回到上次的位置 */
+const scrollers = { list: $('#note-list'), flow: $('#flow'), text: $('#content') };
+function savePos() {
+  const pos = JSON.parse(localStorage.getItem(POS_KEY) || '{}');
+  for (const k in scrollers) if (scrollers[k].offsetParent) pos[k] = Math.round(scrollers[k].scrollTop);
+  localStorage.setItem(POS_KEY, JSON.stringify(pos));
+}
+function restorePos() {
+  let pos = {};
+  try { pos = JSON.parse(localStorage.getItem(POS_KEY) || '{}') || {}; } catch {}
+  for (const k in scrollers) scrollers[k].scrollTop = pos[k] || 0;
+}
+
 /* ── wire ── */
-$('#new-btn').addEventListener('click', newNote);
+$('#new-btn').addEventListener('click', addNote);
 $('#sidebar-toggle').addEventListener('click', () =>
   setSidebar(!document.body.classList.contains('with-sidebar')));
 $('#view-toggle').addEventListener('click', () =>
   setView(view === 'flow' ? 'editor' : 'flow'));
 
-/* flow：＋新增 · 右下 ＋/− 收放全文 · 點卡片進編輯 */
-$('#flow').addEventListener('click', e => {
-  if (e.target.closest('#flow-add')) { newNote(); setView('editor'); return; }
+const phone = matchMedia('(max-width: 767px)');
+
+/* 點卡: 左欄 = 換到那張(手機順便收起左欄); 瀑布 = 進去寫. 右上 × 刪除, 右下 ▼ / ▲ 收放全文 */
+function onCard(e) {
   const tg = e.target.closest('[data-toggle]');
   if (tg) {
-    e.stopPropagation();
     const id = tg.dataset.toggle;
     expanded.has(id) ? expanded.delete(id) : expanded.add(id);
     renderFlow();
     return;
   }
-  const card = e.target.closest('[data-card]');
-  if (card) { selectNote(card.dataset.card); setView('editor'); }
-});
+  const del = e.target.closest('[data-del]');
+  if (del) { deleteNote(del.dataset.del); return; }
+  const card = e.target.closest('[data-id]');
+  if (!card) return;
+  if (view === 'flow' || phone.matches) { if (phone.matches) setSidebar(false); setView('editor'); }
+  selectNote(card.dataset.id);
+}
+for (const box of [$('#note-list'), $('#flow')]) {
+  box.addEventListener('click', onCard);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-id]')) { e.preventDefault(); onCard(e); } });
+}
 
 $('#import-file').addEventListener('change', async e => {
   const file = e.target.files[0];
@@ -615,35 +395,36 @@ $('#import-file').addEventListener('change', async e => {
 
 $('#search').addEventListener('input', e => {
   filter = e.target.value;
+  if (view === 'editor') setSidebar(true);      // 左欄收著時打字 = 要看結果
   renderList();
+  renderFlow();
 });
-
-$('#note-list').addEventListener('click', e => {
-  const del = e.target.closest('[data-del]');
-  if (del) { e.stopPropagation(); deleteNote(del.dataset.del); return; }
-  const item = e.target.closest('[data-id]');
-  if (item) selectNote(item.dataset.id);
+$('#search').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.target.value = filter = ''; renderList(); renderFlow(); }
 });
 
 $('#content').addEventListener('input', scheduleSave);
+/* blur 只存不重畫: 剛打完字就去點卡, 這時重畫會把按住的那張卡換掉, 那一下就點空了. 點完再補畫 */
 $('#content').addEventListener('blur', () => {
-  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; flush(); }
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; commit(); }
 });
+document.addEventListener('click', () => { if (stale) { renderList(); renderFlow(); } });
 /* 關頁 / 切分頁前把未寫入的內容存下（debounce 期間關頁會丟字） */
-window.addEventListener('beforeunload', () => {
-  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; flush(); }
+for (const ev of ['beforeunload', 'pagehide']) window.addEventListener(ev, () => {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; commit(); }
+  savePos();
 });
 
 /* hotkeys: n = new、e = export、i = import（不在 textarea / input 內） */
 document.addEventListener('keydown', e => {
   const t = e.target;
   if (t && typeof t.matches === 'function' && t.matches('textarea, input')) return;
-  if (e.key === 'n') { e.preventDefault(); newNote(); }
+  if (e.key === 'n') { e.preventDefault(); addNote(); }
   else if (e.key === 'e') { e.preventDefault(); exportAll(); }
   else if (e.key === 'i') { e.preventDefault(); $('#import-file').click(); }
 });
 
-/* sidebar 相對時間每 30s refresh */
+/* 相對時間每 30s refresh */
 setInterval(() => { if (!saveTimer) { renderList(); renderFlow(); } }, 30000);
 
 /* ── boot ── */
@@ -657,6 +438,7 @@ if (localStorage.getItem(SB_KEY) === '0') document.body.classList.remove('with-s
 renderList();
 renderFlow();
 setView(localStorage.getItem(VIEW_KEY) || 'editor');
+restorePos();
 </script>
 
 <!-- 右上燈泡列 = rec.ooo 全站同一支(規格 rec-kit 頂部工具欄模組): rail.js 給樣式 / 排序 / 🏰 / 🏠, miniplayer.js 給 📻. 順序不能換. -->

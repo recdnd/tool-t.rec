@@ -31,127 +31,55 @@
 <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../icons/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../t.css">
 <style>
-  /* t-rec/emoji
-     色: t-rec 主題綠 #00ff5e 只當底(透明階), 不當字(白底 1.36:1 讀不到).
-         右上兩顆燈泡走系統藍 / 系統紅(狀態), 其餘字一律黑 + 一階淡黑(分組名).
-     手勢: 格子 = 可按條家族去掉靜置底(上千格靜置都上色會變棋盤), hover .18 / 按住 .28.
-           搜尋格 = 輕指 .05 / focus .09, 底用透明黑(中性, 不佔主題色).
+  /* t-rec/emoji: 殼(標誌 / 搜尋格 / chip / 圓角透明卡 / 色)在 ../t.css, 這裡只有 emoji 格.
+     一個分組一張卡. 卡是不能按的殼, 走透明黑; 格子靜置無底(上千格都上色會變棋盤), hover rec藍 .14 / 按住 .22.
      複製回饋: 被點的那格換成 ✅ 0.5 秒(setTimeout 換字, 不是動畫), 最近列同時更新. */
-  :root {
-    --k: 0, 255, 94;            /* 主題綠 */
-    --ink: #000;
-    --ink-dim: rgba(0, 0, 0, .62);
-    --sys-red: #ff0000;
-    --emo: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-    --head: 80px;               /* JS 量真值後覆寫, 給分組標的 scroll-margin */
-  }
-  * { box-sizing: border-box; }
-  button, input, select, textarea { border: 0; margin: 0; font: inherit; color: inherit; background: none; }
-  html { scroll-padding-top: var(--head); }
-  body {
-    margin: 0;
-    background: #fff;
-    color: var(--ink);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 13px;
-  }
-
-  /* 懸浮外殼: 毛玻璃 .50 */
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    background: rgba(255, 255, 255, .5);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    padding: 4px 4px 2px;
-  }
-  .row { display: flex; align-items: center; gap: 2px; min-height: 34px; margin-right: 140px; }  /* 用 margin: #recent 的 overflow 裁不掉 padding 裡的字. 預留給右上燈泡列(✋ twemoji 📻 🏰 🏠) */
-  #recent { overflow: hidden; }
+  :root { --rail: 136px; }  /* ✋ twemoji 📻 🏰 🏠 */
+  .chips { flex: none; display: flex; flex-wrap: wrap; gap: 3px; }
+  .chips i { font: normal 14px/1 var(--emo); vertical-align: -1px; }
+  .chips span { margin-left: 4px; }
+  #recent, .g { background: rgba(0, 0, 0, .03); }
+  #recent { flex: none; padding: 4px; }
   #recent:empty { display: none; }
-  #recent:not(:empty) + .row { margin-right: 0; }
-
-  #q {
-    flex: 0 1 190px;
-    min-width: 64px;
-    height: 24px;
-    padding: 1px 4px;
-    background: rgba(0, 0, 0, .05);
-    outline: none;
-  }
-  #q:hover, #q:focus { background: rgba(0, 0, 0, .09); }
-  #q::placeholder { opacity: 1; }
-  #q::-webkit-search-cancel-button { display: none; }
-
-  /* 分組跳轉: 極簡 emoji 按鈕 */
-  nav { display: flex; gap: 2px; margin-left: 4px; flex-wrap: wrap; flex: 0 1 auto; }
-  nav button {
-    padding: 0;
-    font-family: var(--emo);
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-    user-select: none;
-    opacity: .8;
-  }
-  nav button:hover, nav button:focus-visible, nav button:active { opacity: 1; outline: none; }
-
-  /* 右上燈泡列: 樣式正本在 https://rec.ooo/dungeons/rail.js(.rec-bulb), 這裡只先給位置. 不在本頁另寫燈泡樣式. */
-  .tool-rail {
-    position: fixed;
-    top: calc(2px + env(safe-area-inset-top));
-    right: calc(2px + env(safe-area-inset-right));
-    z-index: 60;
-  }
-
-  main { padding: 0 4px 4px; }
-  h2 {
-    margin: 0;
-    padding: 4px 0 2px;
-    font-size: 10px;
-    font-weight: normal;
-    color: var(--ink-dim);
-    scroll-margin-top: var(--head);
-  }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, 38px); gap: 2px; }
+  .g { padding: 4px; margin-bottom: 4px; }
+  .g h2 { margin: 0 0 2px; font: inherit; color: var(--blue); }
+  .g h2 b { margin-left: 4px; font: 12px/1 var(--mono); color: var(--mute); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 2px; }
+  #recent.grid { grid-template-rows: 38px; grid-auto-rows: 0; row-gap: 0; overflow: hidden; height: 46px; }  /* 只留一列, 放不下的整顆收掉 */
   .em {
-    width: 38px;
     height: 38px;
-    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--emo);
-    font-size: 26px;
-    line-height: 1;
+    overflow: hidden;
+    border-radius: var(--rad);
+    font: 26px/1 var(--emo);
     cursor: pointer;
     user-select: none;
   }
-  .em[hidden] { display: none; }
   .em img { width: 26px; height: 26px; display: block; pointer-events: none; }
-  .em:hover, .em:focus-visible { background: rgba(var(--k), .18); outline: none; }
-  .em:active { background: rgba(var(--k), .28); }
-
-  #credit { margin: 0; padding: 4px; font-size: 10px; color: var(--ink-dim); }
-  #credit a { color: inherit; }
-  #credit a:hover { color: var(--sys-red); }
+  .em:hover, .em:focus-visible { background: rgba(var(--b), .14); }
+  .em:active { background: rgba(var(--b), .22); }
+  @media (max-width: 1100px) { .chips span { display: none; } }
 </style>
 </head>
 <body>
-<header id="head">
-  <div class="row" id="recent" aria-label="recent"></div>
-  <div class="row">
-    <input id="q" type="search" placeholder="🔍" autocomplete="off" spellcheck="false" aria-label="search">
-    <nav id="nav" aria-label="groups"></nav>
-  </div>
-</header>
+<div class="top">
+  <a class="logo" href="../" aria-label="t-rec"><img src="../icons/favicon.svg" alt="" draggable="false"></a>
+  <input class="q" id="q" type="search" autocomplete="off" spellcheck="false" aria-label="search">
+</div>
+<nav class="chips" id="nav" aria-label="groups"></nav>
+<div class="card grid" id="recent" aria-label="recent"></div>
 <div class="tool-rail" role="toolbar" aria-label="tools">
   <button type="button" class="rec-bulb" id="tone" aria-label="skin tone">✋</button>
   <button type="button" class="rec-bulb" id="tw" aria-label="twemoji">twemoji</button>
 </div>
-<main id="list"></main>
-<p id="credit">Twemoji graphics: <a href="https://github.com/jdecked/twemoji">jdecked/twemoji</a>, CC-BY 4.0</p>
+<main class="main" id="main">
+  <div id="list"></div>
+  <p class="src">Twemoji graphics: <a href="https://github.com/jdecked/twemoji">jdecked/twemoji</a>, CC-BY 4.0</p>
+</main>
 <script src="data.js"></script>
 <script>
 (function () {
@@ -171,7 +99,7 @@
   function savePref() { save(PREF_KEY, pref); }
 
   var $ = function (id) { return document.getElementById(id); };
-  var head = $("head"), list = $("list"), recentEl = $("recent"), q = $("q"), nav = $("nav");
+  var main = $("main"), list = $("list"), recentEl = $("recent"), q = $("q"), nav = $("nav");
   var toneBtn = $("tone"), twBtn = $("tw");
 
   // ---- 本機字型畫不畫得出來: 畫不出的換 twemoji 圖, 兩邊都沒有才藏 ----
@@ -271,20 +199,18 @@
     recent.forEach(function (ch) { recentEl.appendChild(tile(ch, nameOf.get(ch) || ch)); });
   }
 
-  function gridOf(items) {
-    var grid = document.createElement("div");
-    grid.className = "grid";
+  // 一張卡 = 分組名 + 數量 + 格子. 搜尋結果也是一張, 沒有分組名
+  function cardOf(items, name) {
+    var sec = document.createElement("section"), h = document.createElement("h2"), n = document.createElement("b"), grid = document.createElement("div");
+    sec.className = "card g"; grid.className = "grid";
+    h.textContent = name || ""; n.textContent = items.length; h.appendChild(n);
     items.forEach(function (it) { grid.appendChild(tile(face(it), it[1])); });
-    return grid;
+    sec.appendChild(h); sec.appendChild(grid);
+    return sec;
   }
   function renderAll() {
     var f = document.createDocumentFragment();
-    D.g.forEach(function (g, gi) {
-      var h = document.createElement("h2");
-      h.id = "g" + gi; h.textContent = g.n;
-      f.appendChild(h);
-      f.appendChild(gridOf(g.e));
-    });
+    D.g.forEach(function (g, gi) { var c = cardOf(g.e, g.n); c.id = "g" + gi; f.appendChild(c); });
     list.textContent = "";
     list.appendChild(f);
   }
@@ -322,15 +248,17 @@
   }
   function render() {
     var r = results();
-    if (!r) { renderAll(); return; }
-    list.textContent = "";
-    list.appendChild(gridOf(r));
+    if (!r) renderAll();
+    else { list.textContent = ""; list.appendChild(cardOf(r)); }
+    spy();
   }
 
   // ---- 控制 ----
   D.g.forEach(function (g, gi) {
     var b = document.createElement("button");
-    b.type = "button"; b.textContent = g.i; b.setAttribute("aria-label", g.n);
+    var i = document.createElement("i"), t = document.createElement("span");
+    b.type = "button"; b.className = "c"; b.setAttribute("aria-label", g.n);
+    i.textContent = g.i; t.textContent = g.n; b.appendChild(i); b.appendChild(t);
     b.addEventListener("click", function () {
       if (pref.q) { pref.q = ""; q.value = ""; savePref(); render(); }
       var h = $("g" + gi);
@@ -339,11 +267,19 @@
     nav.appendChild(b);
   });
 
+  // 現在捲到哪一組, 那顆 chip 就是選中
+  function spy() {
+    var on = -1, y = main.scrollTop + main.offsetTop + 8;
+    if (!pref.q.trim()) for (var i = 0; i < D.g.length; i++) { var c = $("g" + i); if (c && c.offsetTop <= y) on = i; }
+    if (on >= 0 && main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 1) on = D.g.length - 1;
+    [].forEach.call(nav.children, function (b, i) { b.classList.toggle("on", i === on); });
+  }
+
   var qTimer = 0;
   q.value = pref.q;
   q.addEventListener("input", function () {
     clearTimeout(qTimer);
-    qTimer = setTimeout(function () { pref.q = q.value; savePref(); render(); window.scrollTo(0, 0); }, 60);
+    qTimer = setTimeout(function () { pref.q = q.value; savePref(); render(); main.scrollTop = 0; }, 60);
   });
   q.addEventListener("keydown", function (e) {
     if (e.key === "Enter") {   // Enter = 複製第一個結果
@@ -367,31 +303,27 @@
   }
   toneBtn.addEventListener("click", function () {
     pref.tone = (pref.tone + 1) % TONES.length; savePref(); paintBulbs();
-    var y = window.scrollY; render(); window.scrollTo(0, y);
+    var y = main.scrollTop; render(); main.scrollTop = y;
   });
   twBtn.addEventListener("click", function () {
     pref.tw = !pref.tw; savePref(); paintBulbs();
-    var y = window.scrollY; render(); renderRecent(); window.scrollTo(0, y);
+    var y = main.scrollTop; render(); renderRecent(); main.scrollTop = y;
   });
 
   // ---- 捲動位置 ----
   var sTick = 0;
-  window.addEventListener("scroll", function () {
+  main.addEventListener("scroll", function () {
     if (sTick) return;
-    sTick = requestAnimationFrame(function () { sTick = 0; pref.y = Math.round(window.scrollY); savePref(); });
+    sTick = requestAnimationFrame(function () { sTick = 0; pref.y = Math.round(main.scrollTop); savePref(); spy(); });
   }, { passive: true });
-  window.addEventListener("pagehide", function () { pref.y = Math.round(window.scrollY); savePref(); });
-
-  function measureHead() { document.documentElement.style.setProperty("--head", head.offsetHeight + "px"); }
-  window.addEventListener("resize", measureHead);
+  window.addEventListener("pagehide", function () { pref.y = Math.round(main.scrollTop); savePref(); });
 
   paintBulbs();
   renderRecent();
   render();
-  measureHead();
-  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   if (location.hash && $(location.hash.slice(1))) $(location.hash.slice(1)).scrollIntoView();
-  else window.scrollTo(0, pref.y || 0);
+  else main.scrollTop = pref.y || 0;
+  spy();
   if (!pref.y) q.focus({ preventScroll: true });
 })();
 </script>

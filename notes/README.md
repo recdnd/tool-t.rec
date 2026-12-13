@@ -8,34 +8,28 @@
 
 雙擊 `index.html`、或本地 server：`python3 -m http.server 8000`
 
-### 兩種版式（右上角切換鈕）
+### 兩種版式(右上燈泡列的切換鈕)
 
-按鈕顯示的是**切過去會變成的版式**，不是當前版式（同 b-rec `.view-toggle` 慣例）。
+按鈕顯示的是**切過去會變成的版式**, 不是當前版式. 一張筆記 = 一張圓角透明卡, 兩種版式畫的是同一張卡.
 
 | 鈕 | 切到 | 樣子 |
 |---|---|---|
-| `⇊` | **flow**（流式瀑布） | 所有記事一次攤開成卡片，CSS `columns` masonry。sidebar 收起讓出整片畫布 |
-| `≡` | **editor**（單筆編輯） | 280px sidebar + 置中 800px 編輯欄 |
+| `⇊` | **flow**(瀑布) | 所有筆記攤開, 卡上有第一行 + 內文 + 時間 |
+| `≡` | **editor**(單筆) | 左欄 280px 的卡(第一行 + 時間), 右邊一整張是正在寫的 |
 
-版式記在 `localStorage["notes.view.v1"]`。
+版式記在 `localStorage["notes.view.v1"]`.
 
-**flow 檢視的互動**
+### 操作
 
-- 卡片右下角 `＋` / `−`：收放全文。折合時只顯示前 **140 字**（`COLLAPSE_CHARS`）+ `…`；
-  未超過 140 字的卡片**不長出這個鈕**。展開狀態只存記憶體，重載即全部收回。
-- 點卡片本體：選中該筆並跳回 editor。
-- 左上角**無框的 `＋` 格**：新增一筆並跳進 editor。（有內容的卡片是 1px 直角框，
-  新增格無框 —— 靠這個差異區分「內容」與「動作」。）
-
-### 互動（editor 檢視）
-- `＋` / `n` 鍵：新建記事
-- **無記事時自動建立一份空白記事**（永遠至少一份、刪到空也會自動補）
-- 點 sidebar 條目：切換
-- 直接在右側 textarea 寫作、停止 400ms 自動存
-- hover 條目顯示 `×`、點刪除（無 confirm）
-- `e` 鍵：匯出全部記事為 `notes-export-YYYY-MM-DD.md`
-- `i` 鍵：選 `.md` / `.json` 檔匯入（merge by id）
-- 工具列 search：跨記事內文搜尋
+- `+` / `n` 鍵: 新建, 直接進去寫
+- 點卡: 打開那張(flow 裡點了會切到 editor)
+- 停止打字 400ms 自動存
+- 左欄指到卡出 `×`, 點了刪除(無 confirm); 刪到空會自動補一張空白
+- flow 裡超過 **140 字**(`COLLAPSE_CHARS`)的卡先收著, 右下 `▼` / `▲` 收放. 展開狀態不記
+- 搜尋格同時管兩種版式, `Esc` 清掉
+- `❮` / `❯`: 收放左欄. 手機上左欄和正在寫的那張輪流佔滿
+- `e` 鍵: 匯出全部為 `notes-export-YYYY-MM-DD.md`; `i` 鍵: 匯入 `.md` / `.json`(merge by id)
+- 重新整理回到上次的筆記, 版式, 捲動位置(`notes.pos.v1`)
 
 ### 匯出格式（單檔 `.md`、含 YAML frontmatter）
 
@@ -58,43 +52,14 @@ updated: 2026-06-01T04:15:00.000Z
 
 ## 設計
 
-**前端對齊 b-rec / lib-rec 家族語言**（2026-08-08 重做）。骨架與 token 命名同源：
+殼和色在 [`../t.css`](../t.css)(rec紅藍 + 圓角透明卡), 規格見 [`../README.md`](../README.md)〈畫風: 統一〉. 這一頁自己的:
 
-| 項 | 值 |
-|---|---|
-| 正文字體 | `-apple-system, "Segoe UI", "PingFang TC", sans-serif`（**非等寬**） |
-| line-height | `1.6` |
-| token | `--bg` `--fg` `--accent` `--muted` `--line` `--sb-w` `--content-w` |
-| sidebar | fixed 280px、`border-right: 1px solid var(--line)`、`translateX` 開合 |
-| sidebar toggle | 左緣 `❯` / `❮`（同 lib-rec `.summary-toggle`），狀態記在 `notes.sidebar.v1` |
-| view toggle | 右上燈泡列的 `≡` / `⇊`, 狀態記在 `notes.view.v1`. 燈泡列 = rec.ooo 共用的 `rail.js`, 本頁不寫燈泡樣式 |
-| flow 卡片 | 1px 直角框、無圓角無陰影（維持 b-rec 方框感）；hover / active 邊框轉 accent |
-| 內容欄 | 置中 `max-width: 800px`、`padding: 3rem 2rem 4rem` |
-| search | 無邊框、accent 淡底，hover（desktop）/ focus（mobile）加深 |
-| scroll | `scroll-behavior: auto` —— 不要平滑 |
-
-### 代表色
-
-`--accent: #00ff5e`（notes 主題綠）。同家族：b-rec 系統藍 `#0000ff`、lib-rec 主題紅 `#fc036b`。
-
-> ⚠️ **`#00ff5e` 在白底上對比只有 1.36:1，不能拿來寫字。**
-> 所以家族語言中「accent 當文字色」的位置（sidebar hover / active），
-> 這裡一律改成 **accent 當底、黑字**（對比 15.47:1）。
-> 仍是**單一強調色**，沒有引入第二色；淡底 `rgba(0,255,94,.14/.26)` 是同色 tint。
-
-其餘用法：`caret-color`、`::selection`、`＋` / `×` / 卡片 `＋` `−` 的 hover 底色、
-flow 卡片 hover 與 active 的**邊框色**（1px 線不需文字級對比，直接用 accent 沒問題）。
-
-### 其他
-
-- **無底部 status bar**（2026-08-08 移除）。原本顯示 notes / words / chars 計數與 `saved 1m ago`——
-  對一個記事本沒有決策價值，純噪音。自動儲存靜默進行。
-- **ambient `×`**：刪除鈕預設 `opacity: 0`，hover 條目才出現。
-- **無 favicon**：t-rec 工具不掛個體 emoji / icon。
-- **routing**：無 hash routing（不切頁；兩種版式靠 body class 切換）。
-- **flow 排版零 JS**：用 CSS `columns: 250px` 做 masonry，卡片 `break-inside: avoid`。
-  不引入 masonry library，也不自己算欄高。
-- **空狀態**：永遠至少一份筆記，刪到空會自動補一份 —— 這同時是空狀態逃生口。
+- 卡的第一行 rec藍; 現在開著的那張底深一階, 第一行 rec紅.
+- 一行最長 800px.
+- **沒有底部 status bar**(2026-08-08 移除): 字數 / 存檔時間對記事本沒有決策價值. 自動儲存靜默進行.
+- **flow 排版零 JS**: CSS `columns: 260px`, 卡片 `break-inside: avoid`.
+- **blur 只存不重畫**: 剛打完字就去點別張卡, 當場重畫會把按住的那張換掉, 那一下就點空. 點完才補畫.
+- 永遠至少一張筆記, 這同時是空狀態逃生口.
 
 ## 儲存
 

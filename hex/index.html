@@ -31,82 +31,44 @@
 <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../icons/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../t.css">
 <style>
-  /* t-rec/hex(與 t-rec/emoji 同一套手勢)
-     色: t-rec 主題綠 #00ff5e 只當可按條的底(透明階); 字一律黑. 畫面上其他顏色都是資料(挑出來的色).
-     手勢: 可按條(rgb / hsl / 最近色)靜置無底, hover .18 / 按住 .28; hex 輸入格 = 輕指 .05 / focus .09 透明黑.
-     複製回饋: 被點的那條換成 ✅ 0.5 秒(鎖寬, 不飄位), 最近列同時更新.
+  /* t-rec/hex: 殼在 ../t.css, 這裡只有取色的版面. 畫面上 rec藍 / rec紅 以外的顏色都是資料(挑出來的色).
+     第一列的輸入格就是 hex; 📑 💧 在旁邊. rgb / hsl 是 chip, 點了複製.
+     複製回饋: 被點的那顆換成 ✅ 0.5 秒(鎖寬, 不飄位), 最近列同時更新.
      游標圈 / 色相線畫在 canvas 上, 不用 CSS 框. */
-  :root {
-    --k: 0, 255, 94;            /* 主題綠 */
-    --ink: #000;
-    --emo: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  }
-  * { box-sizing: border-box; }
-  button, input, select, textarea { border: 0; margin: 0; font: inherit; color: inherit; background: none; }
-  body {
-    margin: 0;
-    background: #fff;
-    color: var(--ink);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 13px;
-    padding: 4px;
-  }
-  #recent { display: flex; flex-wrap: wrap; gap: 2px; min-height: 26px; margin-bottom: 4px; padding-right: 64px; }  /* 預留給右上燈泡列(📻 🏰 🏠) */
+  #hex { flex: 0 1 240px; text-transform: lowercase; }
+  .key { font-family: var(--emo); font-size: 14px; }
+  #recent { flex: none; display: flex; flex-wrap: wrap; gap: 4px; }
   #recent:empty { display: none; }
-  .sw { width: 26px; height: 26px; padding: 0; cursor: pointer; }
-  .sw:hover, .sw:focus-visible { outline: none; opacity: .8; }
+  .sw { width: 24px; height: 24px; border-radius: var(--rad); cursor: pointer; }
+  .sw:hover, .sw:focus-visible { opacity: .8; }
   .sw:active { opacity: .6; }
-
-  .wrap { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; }
-  canvas { display: block; touch-action: none; cursor: crosshair; }
-  #big { width: 128px; height: 128px; }
-
+  .wrap { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; align-content: flex-start; }
+  canvas { display: block; touch-action: none; cursor: crosshair; border-radius: var(--rad); }
+  #big { width: 128px; height: 128px; border-radius: var(--rad); }
   .vals { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-  .line { display: flex; align-items: center; gap: 3px; }
-  #hex {
-    width: 9ch;
-    padding: 1px;
-    background: rgba(0, 0, 0, .05);
-    outline: none;
-    text-transform: lowercase;
-  }
-  #hex:hover, #hex:focus { background: rgba(0, 0, 0, .09); }
-  .cp {
-    padding: 1px;
-    width: auto;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .cp:hover, .cp:focus-visible { background: rgba(var(--k), .18); outline: none; }
-  .cp:active { background: rgba(var(--k), .28); }
-  .key {
-    padding: 0;
-    font-family: var(--emo);
-    line-height: 1;
-    cursor: pointer;
-    user-select: none;
-    opacity: .8;
-  }
-  .key:hover, .key:focus-visible, .key:active { opacity: 1; outline: none; }
+  .vals .c, #hex { font-family: var(--mono); }
+  .vals .c { text-align: left; }
 </style>
 </head>
 <body>
+<div class="top">
+  <a class="logo" href="../" aria-label="t-rec"><img src="../icons/favicon.svg" alt="" draggable="false"></a>
+  <input class="q" id="hex" maxlength="7" autocomplete="off" spellcheck="false" aria-label="hex">
+  <button type="button" class="k key" id="copyhex" aria-label="copy hex">📑</button>
+  <button type="button" class="k key" id="drop" aria-label="pick from screen" hidden>💧</button>
+</div>
 <div id="recent" aria-label="recent"></div>
-<div class="wrap">
+<main class="main wrap">
   <canvas id="sv" width="240" height="240" aria-label="saturation and brightness"></canvas>
   <canvas id="hue" width="18" height="240" aria-label="hue"></canvas>
   <div class="vals">
     <div id="big"></div>
-    <div class="line">
-      <input id="hex" maxlength="7" autocomplete="off" spellcheck="false" aria-label="hex">
-      <button type="button" class="key" id="copyhex" aria-label="copy hex">📑</button>
-      <button type="button" class="key" id="drop" aria-label="pick from screen" hidden>💧</button>
-    </div>
-    <button type="button" class="cp" id="rgb"></button>
-    <button type="button" class="cp" id="hsl"></button>
+    <button type="button" class="c" id="rgb"></button>
+    <button type="button" class="c" id="hsl"></button>
   </div>
-</div>
+</main>
 <script>
 (function () {
   "use strict";
@@ -153,7 +115,7 @@
 
   // ---- 狀態 ----
   var cur = load(CUR_KEY, null);
-  var start = (cur && parseHex(cur.hex)) || [0, 255, 94];
+  var start = (cur && parseHex(cur.hex)) || [64, 0, 255];
   var H, S, V;
   (function () { var t = rgb2hsv(start[0], start[1], start[2]); H = cur && typeof cur.h === "number" && !t[1] ? cur.h : t[0]; S = t[1]; V = t[2]; })();
 
